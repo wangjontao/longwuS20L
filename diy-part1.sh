@@ -1,18 +1,32 @@
 #!/bin/bash
-#
-# https://github.com/P3TERX/Actions-OpenWrt
-# File name: diy-part1.sh
-# Description: OpenWrt DIY script part 1 (Before Update feeds)
-#
-# Copyright (c) 2019-2024 P3TERX <https://p3terx.com>
-#
-# This is free software, licensed under the MIT License.
-# See /LICENSE for more information.
-#
+set -e
 
-# Uncomment a feed source
-#sed -i 's/^#\(.*helloworld\)/\1/' feeds.conf.default
+# Add PassWall / PassWall2 feeds
+add_feed() {
+  local line="$1"
+  local key="$2"
+  grep -q "$key" feeds.conf.default || echo "$line" >> feeds.conf.default
+}
 
-# Add a feed source
-echo 'src-git helloworld https://github.com/fw876/helloworld' >>feeds.conf.default
-#echo 'src-git passwall https://github.com/xiaorouji/openwrt-passwall' >>feeds.conf.default
+add_feed "src-git passwall_packages https://github.com/xiaorouji/openwrt-passwall-packages.git;main" "openwrt-passwall-packages"
+add_feed "src-git passwall https://github.com/xiaorouji/openwrt-passwall.git;main" "openwrt-passwall.git"
+add_feed "src-git passwall2 https://github.com/xiaorouji/openwrt-passwall2.git;main" "openwrt-passwall2.git"
+
+# Keep Lean helloworld feed, useful for many proxy dependencies.
+add_feed "src-git helloworld https://github.com/fw876/helloworld.git" "fw876/helloworld"
+
+# OpenClash: clone official project and keep only luci-app-openclash package.
+rm -rf package/luci-app-openclash package/OpenClash
+mkdir -p package
+if git clone --depth 1 https://github.com/vernesong/OpenClash.git package/OpenClash; then
+  cp -a package/OpenClash/luci-app-openclash package/luci-app-openclash
+  rm -rf package/OpenClash
+fi
+
+# HomeProxy. If this repository changes later, replace this line with your preferred homeproxy package source.
+rm -rf package/luci-app-homeproxy
+git clone --depth 1 https://github.com/douglarek/luci-app-homeproxy.git package/luci-app-homeproxy
+
+# NPS server package and LuCI app.
+rm -rf package/nps-openwrt
+git clone --depth 1 https://github.com/djylb/nps-openwrt.git package/nps-openwrt

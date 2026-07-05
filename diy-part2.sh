@@ -1,20 +1,17 @@
 #!/bin/bash
-#
-# https://github.com/P3TERX/Actions-OpenWrt
-# File name: diy-part2.sh
-# Description: OpenWrt DIY script part 2 (After Update feeds)
-#
-# Copyright (c) 2019-2024 P3TERX <https://p3terx.com>
-#
-# This is free software, licensed under the MIT License.
-# See /LICENSE for more information.
-#
+set -e
 
-# Modify default IP
-#sed -i 's/192.168.1.1/192.168.50.5/g' package/base-files/files/bin/config_generate
+# Default LAN IP and hostname at build-time.
+sed -i 's/192.168.1.1/192.168.9.1/g' package/base-files/files/bin/config_generate || true
+sed -i 's/OpenWrt/LongWu-S20L/g' package/base-files/files/bin/config_generate || true
 
-# Modify default theme
-#sed -i 's/luci-theme-bootstrap/luci-theme-argon/g' feeds/luci/collections/luci/Makefile
+# OpenClash po2lmo helper, required by many OpenClash compile guides.
+if [ -d package/luci-app-openclash/tools/po2lmo ]; then
+  pushd package/luci-app-openclash/tools/po2lmo
+  make
+  sudo make install
+  popd
+fi
 
-# Modify hostname
-#sed -i 's/OpenWrt/P3TERX-Router/g' package/base-files/files/bin/config_generate
+# Avoid dnsmasq / dnsmasq-full conflicts when OpenClash is selected.
+./scripts/feeds install -f dnsmasq-full || true
